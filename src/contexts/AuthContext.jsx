@@ -13,13 +13,11 @@ export function AuthProvider({ children }) {
 
   const checkAuth = () => {
     try {
-      if (authService.isAuthenticated()) {
-        const currentUser = authService.getCurrentUser()
-        if (currentUser) {
-          setUser(currentUser)
-        } else {
-          authService.clearSession()
-        }
+      const currentUser = authService.isAuthenticated() ? authService.getCurrentUser() : null
+      if (currentUser) {
+        setUser(currentUser)
+      } else {
+        authService.clearSession()
       }
     } catch (error) {
       console.error('Auth check failed:', error)
