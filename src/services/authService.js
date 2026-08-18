@@ -4,12 +4,11 @@ import { profileStorage } from './profileStorage'
 import { API_ENDPOINTS } from '../config/api'
 import { STORAGE_KEYS } from '../constants/storage'
 import { buildResetPasswordPayload, buildForgotPasswordPayload } from '../utils/resetPasswordParams'
+import { getRecordId } from '../utils/records'
+import { readJson, removeKey, writeJson } from '../utils/storage'
+import { readAccessToken, readRefreshToken } from '../utils/tokens'
 
 const USER_KEY = STORAGE_KEYS.AUTH_USER
-
-function getUserId(user) {
-  return user?.id || user?.user_id || user?.email
-}
 
 function normalizeSessionUser(user) {
   if (!user) return user
@@ -38,26 +37,17 @@ async function requestLogout() {
 }
 
 export const userStorage = {
-  getUser: () => {
-    const raw = localStorage.getItem(USER_KEY)
-    if (!raw) return null
-
-    try {
-      return JSON.parse(raw)
-    } catch {
-      return null
-    }
-  },
-  setUser: (user) => localStorage.setItem(USER_KEY, JSON.stringify(user)),
-  clearUser: () => localStorage.removeItem(USER_KEY),
+  getUser: () => readJson(USER_KEY, null),
+  setUser: (user) => writeJson(USER_KEY, user),
+  clearUser: () => removeKey(USER_KEY),
 }
 
 export const authService = {
   login: async (credentials) => {
     const response = await api.post(API_ENDPOINTS.AUTH.LOGIN, credentials)
 
-    const accessToken = response.accessToken || response.access_token
-    const refreshToken = response.refreshToken || response.refresh_token
+    const accessToken = readAccessToken(response)
+    const refreshToken = readRefreshToken(response)
 
     if (!accessToken) {
       throw new Error('Login succeeded but no access token was returned.')
@@ -69,7 +59,7 @@ export const authService = {
     }
 
     if (response.user?.role === 'trainer') {
-      profileStorage.clearTrainerApprovalStatus(getUserId(response.user))
+      profileStorage.clearTrainerApprovalStatus(getRecordId(response.user))
     }
 
     const mergedUser = normalizeSessionUser(profileStorage.mergeWithUser(response.user))
@@ -118,7 +108,7 @@ export const authService = {
     const user = userStorage.getUser()
     if (!user) return null
 
-    const userId = getUserId(user)
+    const userId = getRecordId(user)
     profileStorage.saveProfile(userId, updates)
 
     const mergedUser = normalizeSessionUser(profileStorage.mergeWithUser({ ...user, ...updates }))
@@ -136,7 +126,7 @@ export const authService = {
       refreshToken,
     })
 
-    const accessToken = response.accessToken || response.access_token
+    const accessToken = readAccessToken(response)
     if (!accessToken) {
       throw new Error('Token refresh failed.')
     }

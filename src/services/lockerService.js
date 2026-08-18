@@ -1,19 +1,22 @@
 import { api } from './apiClient'
 import { API_ENDPOINTS } from '../config/api'
+import { createResourceService } from './createResourceService'
+
+const lockers = createResourceService(API_ENDPOINTS.LOCKERS)
 
 export const lockerService = {
-  getAllLockers: () => api.get(API_ENDPOINTS.LOCKERS.LIST),
+  getAllLockers: lockers.getAll,
 
-  getLockerById: (id) => api.get(API_ENDPOINTS.LOCKERS.DETAIL(id)),
+  getLockerById: lockers.getById,
 
-  createLocker: (data) => api.post(API_ENDPOINTS.LOCKERS.CREATE, data),
+  createLocker: lockers.create,
 
-  updateLocker: (id, data) => api.put(API_ENDPOINTS.LOCKERS.UPDATE(id), data),
+  updateLocker: lockers.update,
 
-  deleteLocker: (id) => api.delete(API_ENDPOINTS.LOCKERS.DELETE(id)),
+  deleteLocker: lockers.remove,
 
   assignLocker: (id, memberId) =>
-    api.post(`${API_ENDPOINTS.LOCKERS.DETAIL(id)}/assign`, { member_id: memberId }),
+    api.post(lockers.detailPath(id, 'assign'), { member_id: memberId }),
 
-  releaseLocker: (id) => api.post(`${API_ENDPOINTS.LOCKERS.DETAIL(id)}/release`),
+  releaseLocker: (id) => api.post(lockers.detailPath(id, 'release')),
 }

@@ -1,3 +1,5 @@
+export { getInitials } from './person'
+
 export const FITNESS_GOAL_OPTIONS = [
   { value: 'weight_loss', label: 'Weight Loss' },
   { value: 'muscle_building', label: 'Muscle Building' },
@@ -35,19 +37,4 @@ export function calculateAge(dateOfBirth) {
 
 export function formatFitnessGoal(goal) {
   return FITNESS_GOAL_OPTIONS.find((option) => option.value === goal)?.label || goal || 'Not set'
-}
-
-export function getInitials(firstName, lastName, email) {
-  const name = `${firstName || ''} ${lastName || ''}`.trim()
-  if (name) {
-    return name
-      .split(' ')
-      .filter(Boolean)
-      .map((part) => part[0])
-      .join('')
-      .slice(0, 2)
-      .toUpperCase()
-  }
-
-  return email?.slice(0, 2).toUpperCase() || 'U'
 }

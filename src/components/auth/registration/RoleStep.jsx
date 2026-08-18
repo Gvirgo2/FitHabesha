@@ -1,7 +1,10 @@
 import { Input } from '../../ui/Input'
 import { JOIN_AS_OPTIONS } from '../../../config/registrationRoles'
+import { createFieldBinder } from '../../../utils/forms'
 
 export function RoleStep({ formData, setFormData, roleConfig, onRoleChange }) {
+  const bindField = createFieldBinder(formData, setFormData)
+
   return (
     <div className="space-y-4">
       <div>
@@ -35,16 +38,14 @@ export function RoleStep({ formData, setFormData, roleConfig, onRoleChange }) {
             <Input
               label="CONTACT NAME"
               placeholder="Yared Alemu"
-              value={formData.emergencyContactName}
-              onChange={(e) => setFormData({ ...formData, emergencyContactName: e.target.value })}
+              {...bindField('emergencyContactName')}
               required
             />
             <Input
               label="CONTACT PHONE"
               type="tel"
               placeholder="0912234543"
-              value={formData.emergencyContactPhone}
-              onChange={(e) => setFormData({ ...formData, emergencyContactPhone: e.target.value })}
+              {...bindField('emergencyContactPhone')}
               required
             />
           </div>

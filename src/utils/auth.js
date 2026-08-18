@@ -1,4 +1,5 @@
 import { roleLabels, roleUsers } from '../config/navigation'
+import { formatPersonName, getInitialsFromName } from './person'
 
 export const BACKEND_TO_FRONTEND_ROLE = {
   admin: 'admin',
@@ -36,24 +37,13 @@ export function getSettingsPath(role) {
 
 export function getUserDisplay(user, fallbackRole) {
   if (user) {
-    const name =
-      `${user.first_name || user.firstName || ''} ${user.last_name || user.lastName || ''}`.trim() ||
-      user.email ||
-      'User'
-    const initials = name
-      .split(' ')
-      .filter(Boolean)
-      .map((part) => part[0])
-      .join('')
-      .slice(0, 2)
-      .toUpperCase()
-
+    const name = formatPersonName(user) || user.email || 'User'
     const frontendRole = mapBackendRole(user.role)
 
     return {
       name,
       title: roleLabels[frontendRole] || user.role,
-      initials: initials || 'U',
+      initials: getInitialsFromName(name),
     }
   }
 

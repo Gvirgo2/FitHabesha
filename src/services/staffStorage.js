@@ -1,22 +1,15 @@
 import { STORAGE_KEYS } from '../constants/storage'
+import { dedupeById, getRecordId } from '../utils/records'
+import { readJson, writeJson } from '../utils/storage'
 
 const STAFF_REGISTRY_KEY = STORAGE_KEYS.ADMIN_STAFF_REGISTRY || 'admin_staff_registry'
 
 function readRegistry() {
-  try {
-    const raw = localStorage.getItem(STAFF_REGISTRY_KEY)
-    return raw ? JSON.parse(raw) : []
-  } catch {
-    return []
-  }
+  return readJson(STAFF_REGISTRY_KEY, [])
 }
 
 function writeRegistry(items) {
-  localStorage.setItem(STAFF_REGISTRY_KEY, JSON.stringify(items))
-}
-
-function getRecordId(user) {
-  return user.id || user.user_id || user.email
+  writeJson(STAFF_REGISTRY_KEY, items)
 }
 
 export const staffStorage = {
@@ -41,18 +34,6 @@ export const staffStorage = {
   },
 
   mergeWithRemote(remoteItems = []) {
-    const localItems = readRegistry()
-    const seen = new Set()
-
-    const merged = []
-
-    for (const item of [...remoteItems, ...localItems]) {
-      const id = getRecordId(item)
-      if (!id || seen.has(id)) continue
-      seen.add(id)
-      merged.push(item)
-    }
-
-    return merged
+    return dedupeById([...remoteItems, ...readRegistry()])
   },
 }

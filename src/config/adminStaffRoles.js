@@ -1,3 +1,5 @@
+import { validatePasswordPair } from '../utils/validation'
+
 /** Roles allowed by POST /admin/register */
 export const ADMIN_REGISTER_ROLES = ['member', 'trainer', 'reception']
 
@@ -46,15 +48,7 @@ export function validateRegisterForm(formData, allowedRoles) {
     return 'Invalid role selected.'
   }
 
-  if (!formData.password || formData.password.length < 8) {
-    return 'Password must be at least 8 characters.'
-  }
-
-  if (formData.password !== formData.confirmPassword) {
-    return 'Passwords do not match.'
-  }
-
-  return ''
+  return validatePasswordPair(formData.password, formData.confirmPassword)
 }
 
 export function validateStaffForm(formData) {

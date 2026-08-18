@@ -1,4 +1,5 @@
 import { Dumbbell, User } from 'lucide-react'
+import { validatePassword } from '../utils/validation'
 
 export const INITIAL_REGISTRATION_FORM = {
   role: '',
@@ -37,10 +38,8 @@ function validatePasswords(formData) {
   if (formData.password !== formData.confirmPassword) {
     return 'Passwords do not match.'
   }
-  if (formData.password.length < 8) {
-    return 'Password must be at least 8 characters.'
-  }
-  return ''
+
+  return validatePassword(formData.password)
 }
 
 function validateAccountStep(formData) {

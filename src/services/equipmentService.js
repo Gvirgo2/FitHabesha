@@ -1,17 +1,19 @@
 import { api } from './apiClient'
 import { API_ENDPOINTS } from '../config/api'
+import { createResourceService } from './createResourceService'
+
+const equipment = createResourceService(API_ENDPOINTS.EQUIPMENT)
 
 export const equipmentService = {
-  getAllEquipment: () => api.get(API_ENDPOINTS.EQUIPMENT.LIST),
+  getAllEquipment: equipment.getAll,
 
-  getEquipmentById: (id) => api.get(API_ENDPOINTS.EQUIPMENT.DETAIL(id)),
+  getEquipmentById: equipment.getById,
 
-  createEquipment: (data) => api.post(API_ENDPOINTS.EQUIPMENT.CREATE, data),
+  createEquipment: equipment.create,
 
-  updateEquipment: (id, data) => api.put(API_ENDPOINTS.EQUIPMENT.UPDATE(id), data),
+  updateEquipment: equipment.update,
 
-  deleteEquipment: (id) => api.delete(API_ENDPOINTS.EQUIPMENT.DELETE(id)),
+  deleteEquipment: equipment.remove,
 
-  updateEquipmentStatus: (id, status) =>
-    api.patch(`${API_ENDPOINTS.EQUIPMENT.DETAIL(id)}/status`, { status }),
+  updateEquipmentStatus: (id, status) => api.patch(equipment.detailPath(id, 'status'), { status }),
 }

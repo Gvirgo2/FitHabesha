@@ -1,5 +1,6 @@
 import { AlertCircle, Loader2, RefreshCw } from 'lucide-react'
 import { Button } from './Button'
+import { Card } from './Card'
 
 export function LoadingState({ label = 'Loading...' }) {
   return (
@@ -39,13 +40,40 @@ export function EmptyState({ title = 'No data yet', description }) {
   )
 }
 
+const BADGE_BASE =
+  'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset'
+
+const AMBER_BADGE = `${BADGE_BASE} bg-amber-500/10 text-amber-700 dark:text-amber-300 ring-amber-500/20`
+
+const EMERALD_BADGE = `${BADGE_BASE} bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ring-emerald-500/20`
+
 export function DataSourceBadge({ source }) {
   if (source !== 'fallback') return null
 
+  return <span className={AMBER_BADGE}>Showing demo data — API unavailable</span>
+}
+
+/** Whether an admin list came from the API or from locally saved registrations. */
+export function AdminSourceBadge({ source }) {
+  if (source === 'api') {
+    return <span className={EMERALD_BADGE}>Live from admin API</span>
+  }
+
+  if (source === 'local') {
+    return <span className={AMBER_BADGE}>Saved locally — API list unavailable</span>
+  }
+
+  return null
+}
+
+export function NoticeCard({ children }) {
   return (
-    <span className="inline-flex items-center rounded-full bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300 ring-1 ring-inset ring-amber-500/20">
-      Showing demo data — API unavailable
-    </span>
+    <Card
+      padding="sm"
+      className="border-amber-200 dark:border-amber-500/30 bg-amber-50/50 dark:bg-amber-500/5"
+    >
+      <p className="text-sm text-muted">{children}</p>
+    </Card>
   )
 }
 

@@ -2,6 +2,7 @@ import axios from 'axios'
 import { API_BASE_URL, API_ENDPOINTS } from '../config/api'
 
 import { STORAGE_KEYS } from '../constants/storage'
+import { readAccessToken } from '../utils/tokens'
 
 // Token management
 const TOKEN_KEY = STORAGE_KEYS.ACCESS_TOKEN
@@ -49,13 +50,7 @@ apiClient.interceptors.response.use(
 
     // Do not refresh tokens for auth lifecycle endpoints (especially logout).
     const authUrl = originalRequest?.url || ''
-    const skipRefresh =
-      authUrl.includes('/auth/logout') ||
-      authUrl.includes('/auth/login') ||
-      authUrl.includes('/auth/register') ||
-      authUrl.includes('/auth/refresh') ||
-      authUrl.includes('/auth/forgot-password') ||
-      authUrl.includes('/auth/reset-password')
+    const skipRefresh = Object.values(API_ENDPOINTS.AUTH).some((path) => authUrl.includes(path))
 
     // Handle 401 Unauthorized - try to refresh token
     if (error.response?.status === 401 && !originalRequest._retry && !skipRefresh) {
@@ -66,8 +61,7 @@ apiClient.interceptors.response.use(
           const response = await axios.post(`${API_BASE_URL}${API_ENDPOINTS.AUTH.REFRESH}`, {
             refreshToken: refreshToken,
           })
-          const { accessToken, access_token: accessTokenSnake } = response.data
-          const nextAccessToken = accessToken || accessTokenSnake
+          const nextAccessToken = readAccessToken(response.data)
           if (!nextAccessToken) {
             throw new Error('Token refresh failed.')
           }
