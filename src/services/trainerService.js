@@ -1,20 +1,23 @@
 import { api } from './apiClient'
 import { API_ENDPOINTS } from '../config/api'
+import { createResourceService } from './createResourceService'
+
+const trainers = createResourceService(API_ENDPOINTS.TRAINERS)
 
 export const trainerService = {
-  getAllTrainers: () => api.get(API_ENDPOINTS.TRAINERS.LIST),
+  getAllTrainers: trainers.getAll,
 
-  getTrainerById: (id) => api.get(API_ENDPOINTS.TRAINERS.DETAIL(id)),
+  getTrainerById: trainers.getById,
 
-  createTrainer: (data) => api.post(API_ENDPOINTS.TRAINERS.CREATE, data),
+  createTrainer: trainers.create,
 
-  updateTrainer: (id, data) => api.put(API_ENDPOINTS.TRAINERS.UPDATE(id), data),
+  updateTrainer: trainers.update,
 
-  deleteTrainer: (id) => api.delete(API_ENDPOINTS.TRAINERS.DELETE(id)),
+  deleteTrainer: trainers.remove,
 
   getTrainerClients: (id) => api.get(API_ENDPOINTS.TRAINERS.CLIENTS(id)),
 
-  getTrainerWorkouts: (id) => api.get(`${API_ENDPOINTS.TRAINERS.DETAIL(id)}/workouts`),
+  getTrainerWorkouts: (id) => api.get(trainers.detailPath(id, 'workouts')),
 
-  getTrainerMealPlans: (id) => api.get(`${API_ENDPOINTS.TRAINERS.DETAIL(id)}/meal-plans`),
+  getTrainerMealPlans: (id) => api.get(trainers.detailPath(id, 'meal-plans')),
 }

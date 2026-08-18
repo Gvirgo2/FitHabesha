@@ -1,3 +1,6 @@
+import { formatPersonName } from './person'
+import { getRecordId } from './records'
+
 const LIST_KEYS = [
   'data',
   'items',
@@ -32,9 +35,8 @@ export function normalizeListResponse(response) {
   return extractArray(response) || []
 }
 
-export function formatPersonName(record) {
-  if (record?.name) return record.name
-  return `${record?.first_name || record?.firstName || ''} ${record?.last_name || record?.lastName || ''}`.trim()
+function formatJoinDate(record) {
+  return record.join_date || record.joinDate || record.created_at?.slice?.(0, 10) || '—'
 }
 
 export function normalizeMember(record) {
@@ -46,7 +48,7 @@ export function normalizeMember(record) {
     membershipType: record.membership_type || record.membershipType || record.plan || '—',
     trainer: record.trainer || record.assigned_trainer || '—',
     status: record.status || 'active',
-    joinDate: record.join_date || record.joinDate || record.created_at?.slice?.(0, 10) || '—',
+    joinDate: formatJoinDate(record),
     lastCheckIn: record.last_check_in || record.lastCheckIn,
     visitsPerMonth: record.visits_per_month ?? record.visitsPerMonth,
     raw: record,
@@ -57,7 +59,7 @@ export function normalizeStaff(record) {
   const role = record.role || 'member'
 
   return {
-    id: record.unique_member_id || record.id || record.user_id || record.email,
+    id: record.unique_member_id || getRecordId(record),
     name: formatPersonName(record) || record.email || 'Unknown',
     email: record.email || '—',
     phone: record.phone || '—',
@@ -66,7 +68,7 @@ export function normalizeStaff(record) {
     specialty: record.specialty || '—',
     certification: record.certification || '—',
     uniqueMemberId: record.unique_member_id || '—',
-    joinDate: record.join_date || record.joinDate || record.created_at?.slice?.(0, 10) || '—',
+    joinDate: formatJoinDate(record),
     status: record.status || 'active',
     raw: record,
   }

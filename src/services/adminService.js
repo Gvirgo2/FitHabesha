@@ -1,21 +1,7 @@
 import { api } from './apiClient'
 import { API_ENDPOINTS } from '../config/api'
 import { normalizeAdminRegisterResponse, normalizeListResponse } from '../utils/apiHelpers'
-
-function getRecordId(record) {
-  return record?.id || record?.user_id || record?.email
-}
-
-function dedupeUsers(records) {
-  const seen = new Set()
-
-  return records.filter((record) => {
-    const id = getRecordId(record)
-    if (!id || seen.has(id)) return false
-    seen.add(id)
-    return true
-  })
-}
+import { dedupeById } from '../utils/records'
 
 function wrapAdminError(error) {
   if (error?.status === 401) {
@@ -68,11 +54,11 @@ export const adminService = {
   getTrainers: () => tryFetchAdminRecords(API_ENDPOINTS.ADMIN.TRAINERS, 'trainer'),
 
   async getMembersList() {
-    return dedupeUsers(await this.getMembers())
+    return dedupeById(await this.getMembers())
   },
 
   async getTrainersList() {
-    return dedupeUsers(await this.getTrainers())
+    return dedupeById(await this.getTrainers())
   },
 
   /**
@@ -105,7 +91,7 @@ export const adminService = {
       (record) => record.role === 'reception' || record.role === 'receptionist'
     )
 
-    const combined = dedupeUsers([...trainers, ...reception])
+    const combined = dedupeById([...trainers, ...reception])
     if (combined.length > 0) {
       return combined
     }

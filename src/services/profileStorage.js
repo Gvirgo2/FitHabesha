@@ -1,22 +1,16 @@
 import { STORAGE_KEYS } from '../constants/storage'
+import { formatPersonName } from '../utils/person'
+import { getRecordId } from '../utils/records'
+import { readJson, writeJson } from '../utils/storage'
 
 const PROFILES_KEY = STORAGE_KEYS.MEMBER_PROFILES
 
 function readProfiles() {
-  try {
-    const raw = localStorage.getItem(PROFILES_KEY)
-    return raw ? JSON.parse(raw) : {}
-  } catch {
-    return {}
-  }
+  return readJson(PROFILES_KEY, {})
 }
 
 function writeProfiles(profiles) {
-  localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles))
-}
-
-function getUserId(user) {
-  return user?.id || user?.user_id || user?.email
+  writeJson(PROFILES_KEY, profiles)
 }
 
 export const profileStorage = {
@@ -41,7 +35,7 @@ export const profileStorage = {
   mergeWithUser(user) {
     if (!user) return user
 
-    const userId = getUserId(user)
+    const userId = getRecordId(user)
     const storedProfile = this.getProfile(userId)
 
     if (!storedProfile) return user
@@ -94,7 +88,7 @@ export const profileStorage = {
       .map(([id, profile]) => ({
         id,
         user_id: profile.user_id || profile.id || id,
-        name: `${profile.first_name || profile.firstName || ''} ${profile.last_name || profile.lastName || ''}`.trim(),
+        name: formatPersonName(profile),
         email: profile.email,
         specialty: profile.specialty,
         certification: profile.certification,
@@ -106,7 +100,7 @@ export const profileStorage = {
   },
 
   saveFromRegistration(user, extra = {}) {
-    const userId = getUserId(user)
+    const userId = getRecordId(user)
     if (!userId) return user
 
     const profile = this.saveProfile(userId, { ...user, ...extra })

@@ -1,20 +1,24 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Plus, UserPlus, Dumbbell, Headphones, Search } from 'lucide-react'
+import { Plus, UserPlus, Dumbbell, Headphones } from 'lucide-react'
 import { Card } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
 import { Badge } from '../../components/ui/Badge'
 import { Table } from '../../components/ui/Table'
 import {
+  AdminSourceBadge,
   AsyncState,
   EmptyState,
   ErrorState,
   LoadingState,
+  NoticeCard,
 } from '../../components/ui/AsyncState'
+import { SearchInput } from '../../components/ui/SearchInput'
 import { StaffRegistrationModal } from '../../components/admin/StaffRegistrationModal'
 import { ADMIN_STAFF_ROLES } from '../../config/adminStaffRoles'
 import { useAdminStaffList } from '../../hooks/useAdminStaffList'
 import { mapBackendRole } from '../../utils/auth'
+import { matchesSearchQuery } from '../../utils/records'
 import { roleLabels } from '../../config/navigation'
 
 const roleIcons = {
@@ -30,18 +34,6 @@ const ROLE_FILTERS = [
 function isStaffRole(role) {
   const mapped = mapBackendRole(role)
   return mapped === 'trainer' || mapped === 'reception' || role === 'reception'
-}
-
-function getAdminListError(error) {
-  if (!error) return error
-  if (
-    error.includes('Required roles: admin') ||
-    error.includes('Access denied') ||
-    error.includes('Sign in with an admin account')
-  ) {
-    return error
-  }
-  return error
 }
 
 export function StaffManagement() {
@@ -80,15 +72,13 @@ export function StaffManagement() {
         (roleFilter === 'reception' && staff.role === 'reception')
 
       if (!matchesRole) return false
-      if (!query) return true
 
-      return [staff.name, staff.email, staff.phone, staff.id, staff.specialty]
-        .filter(Boolean)
-        .some((value) => String(value).toLowerCase().includes(query))
+      return matchesSearchQuery(
+        [staff.name, staff.email, staff.phone, staff.id, staff.specialty],
+        query
+      )
     })
   }, [staffItems, roleFilter, search])
-
-  const displayError = getAdminListError(error)
 
   return (
     <div className="space-y-6">
@@ -99,16 +89,7 @@ export function StaffManagement() {
             Register and manage trainers and receptionists via POST /admin/register.
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            {source === 'api' && (
-              <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300 ring-1 ring-inset ring-emerald-500/20">
-                Live from admin API
-              </span>
-            )}
-            {source === 'local' && (
-              <span className="inline-flex items-center rounded-full bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300 ring-1 ring-inset ring-amber-500/20">
-                Saved locally — API list unavailable
-              </span>
-            )}
+            <AdminSourceBadge source={source} />
           </div>
         </div>
         <Button className="gap-2" onClick={() => openModal('trainer')}>
@@ -168,32 +149,24 @@ export function StaffManagement() {
           ))}
         </div>
 
-        <div className="relative w-full lg:max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted" />
-          <input
-            type="search"
-            placeholder="Search staff..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-lg border border-border bg-surface py-2 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
-          />
-        </div>
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder="Search staff..."
+          className="w-full lg:max-w-sm"
+        />
       </div>
 
-      {displayError && source === 'local' && filteredItems.length > 0 && (
-        <Card className="p-4 border-amber-200 dark:border-amber-500/30 bg-amber-50/50 dark:bg-amber-500/5">
-          <p className="text-sm text-muted">{displayError}</p>
-        </Card>
-      )}
+      {error && source === 'local' && filteredItems.length > 0 && <NoticeCard>{error}</NoticeCard>}
 
       <Card padding="sm">
         <AsyncState
           loading={loading}
-          error={source === 'local' && filteredItems.length > 0 ? null : displayError}
-          empty={!loading && !displayError && filteredItems.length === 0}
+          error={source === 'local' && filteredItems.length > 0 ? null : error}
+          empty={!loading && !error && filteredItems.length === 0}
           onRetry={reload}
           loadingComponent={<LoadingState label="Loading registered staff..." />}
-          errorComponent={<ErrorState message={displayError} onRetry={reload} />}
+          errorComponent={<ErrorState message={error} onRetry={reload} />}
           emptyComponent={
             <EmptyState
               title="No registered staff yet"
@@ -227,12 +200,10 @@ export function StaffManagement() {
         </AsyncState>
       </Card>
 
-      {displayError && source !== 'local' && (
-        <Card className="p-4 border-amber-200 dark:border-amber-500/30 bg-amber-50/50 dark:bg-amber-500/5">
-          <p className="text-sm text-muted">
-            Staff you register is saved locally until the admin list API responds.
-          </p>
-        </Card>
+      {error && source !== 'local' && (
+        <NoticeCard>
+          Staff you register is saved locally until the admin list API responds.
+        </NoticeCard>
       )}
 
       <StaffRegistrationModal

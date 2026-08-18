@@ -1,3 +1,5 @@
+import { validatePassword } from './validation'
+
 const TOKEN_PARAM_KEYS = ['token', 'resetToken', 'reset_token', 'code', 't']
 const EMAIL_PARAM_KEYS = ['email', 'e']
 
@@ -121,8 +123,9 @@ export function buildResetPasswordPayload({ email, token, newPassword }) {
     throw new Error('Email, token, and new password are required.')
   }
 
-  if (payload.newPassword.length < 8) {
-    throw new Error('Password must be at least 8 characters.')
+  const passwordError = validatePassword(payload.newPassword)
+  if (passwordError) {
+    throw new Error(passwordError)
   }
 
   return payload

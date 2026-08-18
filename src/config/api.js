@@ -3,6 +3,17 @@ export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ||
   'https://gym-management-system-backend-xb5m.onrender.com/api'
 
+/** Standard REST endpoints for a collection resource. */
+function createCrudEndpoints(basePath) {
+  return {
+    LIST: basePath,
+    DETAIL: (id) => `${basePath}/${id}`,
+    CREATE: basePath,
+    UPDATE: (id) => `${basePath}/${id}`,
+    DELETE: (id) => `${basePath}/${id}`,
+  }
+}
+
 // API Endpoints
 export const API_ENDPOINTS = {
   // Auth
@@ -22,79 +33,32 @@ export const API_ENDPOINTS = {
     USERS: '/admin/users',
   },
   // Users
-  USERS: {
-    LIST: '/users',
-    DETAIL: (id) => `/users/${id}`,
-    UPDATE: (id) => `/users/${id}`,
-    DELETE: (id) => `/users/${id}`,
-  },
+  USERS: createCrudEndpoints('/users'),
   // Members
   MEMBERS: {
-    LIST: '/members',
-    DETAIL: (id) => `/members/${id}`,
-    CREATE: '/members',
-    UPDATE: (id) => `/members/${id}`,
-    DELETE: (id) => `/members/${id}`,
+    ...createCrudEndpoints('/members'),
     PROFILE: (id) => `/members/${id}/profile`,
   },
   // Trainers
   TRAINERS: {
-    LIST: '/trainers',
-    DETAIL: (id) => `/trainers/${id}`,
-    CREATE: '/trainers',
-    UPDATE: (id) => `/trainers/${id}`,
-    DELETE: (id) => `/trainers/${id}`,
+    ...createCrudEndpoints('/trainers'),
     CLIENTS: (id) => `/trainers/${id}/clients`,
   },
   // Subscriptions
-  SUBSCRIPTIONS: {
-    LIST: '/subscriptions',
-    DETAIL: (id) => `/subscriptions/${id}`,
-    CREATE: '/subscriptions',
-    UPDATE: (id) => `/subscriptions/${id}`,
-    DELETE: (id) => `/subscriptions/${id}`,
-  },
+  SUBSCRIPTIONS: createCrudEndpoints('/subscriptions'),
   // Workouts
-  WORKOUTS: {
-    LIST: '/workouts',
-    DETAIL: (id) => `/workouts/${id}`,
-    CREATE: '/workouts',
-    UPDATE: (id) => `/workouts/${id}`,
-    DELETE: (id) => `/workouts/${id}`,
-  },
+  WORKOUTS: createCrudEndpoints('/workouts'),
   // Meal Plans
-  MEAL_PLANS: {
-    LIST: '/meal-plans',
-    DETAIL: (id) => `/meal-plans/${id}`,
-    CREATE: '/meal-plans',
-    UPDATE: (id) => `/meal-plans/${id}`,
-    DELETE: (id) => `/meal-plans/${id}`,
-  },
+  MEAL_PLANS: createCrudEndpoints('/meal-plans'),
   // Classes
   CLASSES: {
-    LIST: '/classes',
-    DETAIL: (id) => `/classes/${id}`,
-    CREATE: '/classes',
-    UPDATE: (id) => `/classes/${id}`,
-    DELETE: (id) => `/classes/${id}`,
+    ...createCrudEndpoints('/classes'),
     BOOKINGS: '/classes/bookings',
   },
   // Equipment
-  EQUIPMENT: {
-    LIST: '/equipment',
-    DETAIL: (id) => `/equipment/${id}`,
-    CREATE: '/equipment',
-    UPDATE: (id) => `/equipment/${id}`,
-    DELETE: (id) => `/equipment/${id}`,
-  },
+  EQUIPMENT: createCrudEndpoints('/equipment'),
   // Lockers
-  LOCKERS: {
-    LIST: '/lockers',
-    DETAIL: (id) => `/lockers/${id}`,
-    CREATE: '/lockers',
-    UPDATE: (id) => `/lockers/${id}`,
-    DELETE: (id) => `/lockers/${id}`,
-  },
+  LOCKERS: createCrudEndpoints('/lockers'),
   // Reports & Analytics
   REPORTS: {
     DASHBOARD: '/reports/dashboard',
