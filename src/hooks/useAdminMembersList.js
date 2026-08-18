@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { adminService } from '../services/adminService'
 import { staffStorage } from '../services/staffStorage'
 import { getApiErrorMessage, normalizeStaff } from '../utils/apiHelpers'
+import { reportError } from '../utils/errorReporting'
 
 function normalizeMemberList(records) {
   return records.map((record) => normalizeStaff({ ...record, role: record.role || 'member' }))
@@ -21,11 +22,13 @@ export function useAdminMembersList() {
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [errorDetail, setErrorDetail] = useState(null)
   const [source, setSource] = useState('idle')
 
   const reload = useCallback(async () => {
     setLoading(true)
     setError(null)
+    setErrorDetail(null)
 
     try {
       const apiRecords = await adminService.getMembersList()
@@ -37,6 +40,8 @@ export function useAdminMembersList() {
       return merged
     } catch (err) {
       const message = getApiErrorMessage(err)
+      setErrorDetail(err)
+      reportError('Admin member list reload failed', err)
       const localItems = getLocalMembers()
 
       if (localItems.length > 0) {
@@ -60,12 +65,20 @@ export function useAdminMembersList() {
   }, [reload])
 
   const addLocalMember = useCallback(
-    (user) => {
-      staffStorage.add({ ...user, role: user.role || 'member' })
+    async (user) => {
+      const saved = staffStorage.add({ ...user, role: user.role || 'member' })
+      if (!saved) {
+        const saveError = new Error('Unable to save member locally.')
+        setError(saveError.message)
+        setErrorDetail(saveError)
+        return false
+      }
+
       reload()
+      return true
     },
     [reload]
   )
 
-  return { items, loading, error, source, reload, addLocalMember }
+  return { items, loading, error, errorDetail, source, reload, addLocalMember }
 }

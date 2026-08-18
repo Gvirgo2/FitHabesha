@@ -1,18 +1,14 @@
 import { STORAGE_KEYS } from '../constants/storage'
+import { safeGetJson, safeSetItem } from '../utils/storage'
 
 const PROFILES_KEY = STORAGE_KEYS.MEMBER_PROFILES
 
 function readProfiles() {
-  try {
-    const raw = localStorage.getItem(PROFILES_KEY)
-    return raw ? JSON.parse(raw) : {}
-  } catch {
-    return {}
-  }
+  return safeGetJson(PROFILES_KEY, {}).value
 }
 
 function writeProfiles(profiles) {
-  localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles))
+  return safeSetItem(PROFILES_KEY, JSON.stringify(profiles)).ok
 }
 
 function getUserId(user) {
@@ -34,7 +30,7 @@ export const profileStorage = {
       ...profile,
       updated_at: new Date().toISOString(),
     }
-    writeProfiles(profiles)
+    if (!writeProfiles(profiles)) return null
     return profiles[userId]
   },
 

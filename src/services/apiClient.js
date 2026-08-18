@@ -1,21 +1,55 @@
 import axios from 'axios'
 import { API_BASE_URL, API_ENDPOINTS } from '../config/api'
-
 import { STORAGE_KEYS } from '../constants/storage'
+import { reportError } from '../utils/errorReporting'
+import { safeGetItem, safeRemoveItem, safeSetItem } from '../utils/storage'
+
+export class ApiError extends Error {
+  constructor(message, { status, details, cause } = {}) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.details = details
+    this.cause = cause
+  }
+}
 
 // Token management
 const TOKEN_KEY = STORAGE_KEYS.ACCESS_TOKEN
 const REFRESH_TOKEN_KEY = STORAGE_KEYS.REFRESH_TOKEN
 
 export const tokenStorage = {
-  getAccessToken: () => localStorage.getItem(TOKEN_KEY),
-  getRefreshToken: () => localStorage.getItem(REFRESH_TOKEN_KEY),
-  setAccessToken: (token) => localStorage.setItem(TOKEN_KEY, token),
-  setRefreshToken: (token) => localStorage.setItem(REFRESH_TOKEN_KEY, token),
+  getAccessToken: () => safeGetItem(TOKEN_KEY).value,
+  getRefreshToken: () => safeGetItem(REFRESH_TOKEN_KEY).value,
+  setAccessToken: (token) => safeSetItem(TOKEN_KEY, token).ok,
+  setRefreshToken: (token) => safeSetItem(REFRESH_TOKEN_KEY, token).ok,
   clearTokens: () => {
-    localStorage.removeItem(TOKEN_KEY)
-    localStorage.removeItem(REFRESH_TOKEN_KEY)
+    const accessResult = safeRemoveItem(TOKEN_KEY)
+    const refreshResult = safeRemoveItem(REFRESH_TOKEN_KEY)
+    return accessResult.ok && refreshResult.ok
   },
+}
+
+function normalizeApiError(error) {
+  if (error instanceof ApiError) return error
+
+  return new ApiError(
+    error.response?.data?.error ||
+      error.response?.data?.message ||
+      error.message ||
+      'An error occurred',
+    {
+      status: error.response?.status || error.status,
+      details: error.response?.data || error.details,
+      cause: error,
+    }
+  )
+}
+
+function redirectToLogin() {
+  if (window.location.pathname !== '/login') {
+    window.location.href = '/login'
+  }
 }
 
 // Create axios instance
@@ -58,45 +92,45 @@ apiClient.interceptors.response.use(
       authUrl.includes('/auth/reset-password')
 
     // Handle 401 Unauthorized - try to refresh token
-    if (error.response?.status === 401 && !originalRequest._retry && !skipRefresh) {
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry && !skipRefresh) {
       originalRequest._retry = true
       try {
         const refreshToken = tokenStorage.getRefreshToken()
-        if (refreshToken) {
-          const response = await axios.post(`${API_BASE_URL}${API_ENDPOINTS.AUTH.REFRESH}`, {
-            refreshToken: refreshToken,
+        if (!refreshToken) {
+          throw new ApiError('Session expired. Please sign in again.', {
+            status: 401,
+            details: error.response?.data,
+            cause: error,
           })
-          const { accessToken, access_token: accessTokenSnake } = response.data
-          const nextAccessToken = accessToken || accessTokenSnake
-          if (!nextAccessToken) {
-            throw new Error('Token refresh failed.')
-          }
-          tokenStorage.setAccessToken(nextAccessToken)
-          
-          if (originalRequest.headers) {
-            originalRequest.headers.Authorization = `Bearer ${nextAccessToken}`
-          }
-          return apiClient(originalRequest)
         }
+
+        const response = await axios.post(`${API_BASE_URL}${API_ENDPOINTS.AUTH.REFRESH}`, {
+          refreshToken: refreshToken,
+        })
+        const { accessToken, access_token: accessTokenSnake } = response.data
+        const nextAccessToken = accessToken || accessTokenSnake
+        if (!nextAccessToken) {
+          throw new Error('Token refresh failed.')
+        }
+        if (!tokenStorage.setAccessToken(nextAccessToken)) {
+          throw new ApiError('Unable to save the refreshed access token.', {
+            cause: error,
+          })
+        }
+
+        if (originalRequest.headers) {
+          originalRequest.headers.Authorization = `Bearer ${nextAccessToken}`
+        }
+        return apiClient(originalRequest)
       } catch (refreshError) {
         tokenStorage.clearTokens()
-        window.location.href = '/login'
-        return Promise.reject(refreshError)
+        reportError('API token refresh failed', refreshError)
+        redirectToLogin()
+        return Promise.reject(normalizeApiError(refreshError))
       }
     }
 
-    // Handle other errors
-    const apiError = {
-      message:
-        error.response?.data?.error ||
-        error.response?.data?.message ||
-        error.message ||
-        'An error occurred',
-      status: error.response?.status,
-      details: error.response?.data,
-    }
-
-    return Promise.reject(apiError)
+    return Promise.reject(normalizeApiError(error))
   }
 )
 

@@ -1,10 +1,25 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { reportWarning } from '../utils/errorReporting'
+import { safeGetItem, safeSetItem } from '../utils/storage'
 
 const ThemeContext = createContext(undefined)
 const STORAGE_KEY = 'fit-habesha-theme'
 
 function getSystemTheme() {
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  let media
+  try {
+    media = window.matchMedia?.('(prefers-color-scheme: dark)')
+  } catch (error) {
+    reportWarning('Theme system preference lookup failed', error)
+    return 'light'
+  }
+
+  return media?.matches ? 'dark' : 'light'
+}
+
+function getStoredTheme() {
+  const result = safeGetItem(STORAGE_KEY)
+  return result.ok && result.value ? result.value : 'system'
 }
 
 function applyTheme(theme) {
@@ -15,21 +30,32 @@ function applyTheme(theme) {
 }
 
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(() => localStorage.getItem(STORAGE_KEY) || 'system')
+  const [theme, setTheme] = useState(getStoredTheme)
   const [resolvedTheme, setResolvedTheme] = useState(() =>
-    applyTheme(localStorage.getItem(STORAGE_KEY) || 'system')
+    applyTheme(getStoredTheme())
   )
 
   useEffect(() => {
     const nextResolved = applyTheme(theme)
     setResolvedTheme(nextResolved)
-    localStorage.setItem(STORAGE_KEY, theme)
+    safeSetItem(STORAGE_KEY, theme)
   }, [theme])
 
   useEffect(() => {
     if (theme !== 'system') return undefined
 
-    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    let media
+    try {
+      media = window.matchMedia?.('(prefers-color-scheme: dark)')
+    } catch (error) {
+      reportWarning('Theme media query setup failed', error)
+      return undefined
+    }
+    if (!media) {
+      reportWarning('Theme media query unavailable', new Error('matchMedia is not available.'))
+      return undefined
+    }
+
     const handleChange = () => setResolvedTheme(applyTheme('system'))
 
     media.addEventListener('change', handleChange)

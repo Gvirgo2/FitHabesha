@@ -1,18 +1,14 @@
 import { STORAGE_KEYS } from '../constants/storage'
+import { safeGetJson, safeSetItem } from '../utils/storage'
 
 const STAFF_REGISTRY_KEY = STORAGE_KEYS.ADMIN_STAFF_REGISTRY || 'admin_staff_registry'
 
 function readRegistry() {
-  try {
-    const raw = localStorage.getItem(STAFF_REGISTRY_KEY)
-    return raw ? JSON.parse(raw) : []
-  } catch {
-    return []
-  }
+  return safeGetJson(STAFF_REGISTRY_KEY, []).value
 }
 
 function writeRegistry(items) {
-  localStorage.setItem(STAFF_REGISTRY_KEY, JSON.stringify(items))
+  return safeSetItem(STAFF_REGISTRY_KEY, JSON.stringify(items)).ok
 }
 
 function getRecordId(user) {
@@ -36,7 +32,7 @@ export const staffStorage = {
       saved_at: new Date().toISOString(),
     }
 
-    writeRegistry([record, ...registry])
+    if (!writeRegistry([record, ...registry])) return null
     return record
   },
 
