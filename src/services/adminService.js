@@ -1,7 +1,7 @@
 import { ApiError, api } from './apiClient'
 import { API_ENDPOINTS } from '../config/api'
 import { normalizeAdminRegisterResponse, normalizeListResponse } from '../utils/apiHelpers'
-import { reportError } from '../utils/errorReporting'
+import { reportWarning } from '../utils/errorReporting'
 
 function getRecordId(record) {
   return record?.id || record?.user_id || record?.email
@@ -111,7 +111,7 @@ export const adminService = {
     const combined = dedupeUsers([...trainers, ...reception])
     if (combined.length > 0) {
       errors.forEach((error) => {
-        reportError('Admin staff list partially loaded', error)
+        reportWarning('Admin staff list partially loaded', error)
       })
       return combined
     }

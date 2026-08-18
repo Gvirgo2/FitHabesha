@@ -52,7 +52,7 @@ export function useResourceList(fetchFn, options = {}) {
         setSource('idle')
       }
 
-      throw err
+      return fallbackRef.current
     } finally {
       setLoading(false)
     }

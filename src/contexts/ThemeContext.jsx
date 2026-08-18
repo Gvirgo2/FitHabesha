@@ -1,17 +1,20 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
-import { reportError } from '../utils/errorReporting'
+import { reportWarning } from '../utils/errorReporting'
 import { safeGetItem, safeSetItem } from '../utils/storage'
 
 const ThemeContext = createContext(undefined)
 const STORAGE_KEY = 'fit-habesha-theme'
 
 function getSystemTheme() {
+  let media
   try {
-    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+    media = window.matchMedia?.('(prefers-color-scheme: dark)')
   } catch (error) {
-    reportError('Theme system preference lookup failed', error)
+    reportWarning('Theme system preference lookup failed', error)
     return 'light'
   }
+
+  return media?.matches ? 'dark' : 'light'
 }
 
 function getStoredTheme() {
@@ -45,26 +48,18 @@ export function ThemeProvider({ children }) {
     try {
       media = window.matchMedia?.('(prefers-color-scheme: dark)')
     } catch (error) {
-      reportError('Theme media query setup failed', error)
+      reportWarning('Theme media query setup failed', error)
       return undefined
     }
-    if (!media) return undefined
+    if (!media) {
+      reportWarning('Theme media query unavailable', new Error('matchMedia is not available.'))
+      return undefined
+    }
 
     const handleChange = () => setResolvedTheme(applyTheme('system'))
 
-    try {
-      media.addEventListener('change', handleChange)
-      return () => {
-        try {
-          media.removeEventListener('change', handleChange)
-        } catch (error) {
-          reportError('Theme media query listener cleanup failed', error)
-        }
-      }
-    } catch (error) {
-      reportError('Theme media query listener setup failed', error)
-      return undefined
-    }
+    media.addEventListener('change', handleChange)
+    return () => media.removeEventListener('change', handleChange)
   }, [theme])
 
   const value = useMemo(

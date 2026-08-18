@@ -3,6 +3,7 @@ import { profileStorage } from './profileStorage'
 import { API_ENDPOINTS } from '../config/api'
 import { STORAGE_KEYS } from '../constants/storage'
 import { buildResetPasswordPayload, buildForgotPasswordPayload } from '../utils/resetPasswordParams'
+import { reportError, reportWarning } from '../utils/errorReporting'
 import { safeGetJson, safeRemoveItem, safeSetItem } from '../utils/storage'
 
 const USER_KEY = STORAGE_KEYS.AUTH_USER
@@ -105,7 +106,7 @@ export const authService = {
       }
       return { ok: true, error: null }
     } catch (error) {
-      reportError('Logout API call failed', error)
+      reportWarning('Logout API call failed', error)
       return { ok: false, error }
     } finally {
       tokenStorage.clearTokens()
@@ -129,10 +130,18 @@ export const authService = {
     if (!user) return null
 
     const userId = getUserId(user)
-    profileStorage.saveProfile(userId, updates)
+    const savedProfile = profileStorage.saveProfile(userId, updates)
+    if (!savedProfile) {
+      reportError('Profile persistence failed', new Error('Unable to save profile locally.'))
+      return null
+    }
 
     const mergedUser = normalizeSessionUser(profileStorage.mergeWithUser({ ...user, ...updates }))
-    userStorage.setUser(mergedUser)
+    if (!userStorage.setUser(mergedUser)) {
+      reportError('Session user persistence failed', new Error('Unable to save user locally.'))
+      return null
+    }
+
     return mergedUser
   },
 

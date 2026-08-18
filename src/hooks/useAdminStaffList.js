@@ -49,13 +49,13 @@ export function useAdminStaffList() {
         setItems(localItems)
         setSource('local')
         setError(message)
-        throw err
+        return localItems
       }
 
       setItems([])
       setSource('idle')
       setError(message)
-      throw err
+      return []
     } finally {
       setLoading(false)
     }
@@ -75,12 +75,8 @@ export function useAdminStaffList() {
         return false
       }
 
-      try {
-        await reload()
-        return true
-      } catch {
-        return false
-      }
+      reload()
+      return true
     },
     [reload]
   )
