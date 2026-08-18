@@ -1,5 +1,6 @@
 import { Component } from 'react'
 import { Button } from '../ui/Button'
+import { reportError } from '../../utils/errorReporting'
 
 export class ErrorBoundary extends Component {
   constructor(props) {
@@ -12,7 +13,7 @@ export class ErrorBoundary extends Component {
   }
 
   componentDidCatch(error, info) {
-    console.error('Unhandled UI error:', error, info)
+    reportError('Unhandled UI error', error, info)
   }
 
   handleReset = () => {

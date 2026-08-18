@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getApiErrorMessage, normalizeListResponse } from '../utils/apiHelpers'
+import { reportError } from '../utils/errorReporting'
 
 /**
  * Fetches a list from the API with optional mock fallback for development.
@@ -23,11 +24,13 @@ export function useResourceList(fetchFn, options = {}) {
   const [items, setItems] = useState(fallbackData)
   const [loading, setLoading] = useState(immediate)
   const [error, setError] = useState(null)
+  const [errorDetail, setErrorDetail] = useState(null)
   const [source, setSource] = useState('idle')
 
   const reload = useCallback(async () => {
     setLoading(true)
     setError(null)
+    setErrorDetail(null)
 
     try {
       const response = await fetchFnRef.current()
@@ -38,6 +41,8 @@ export function useResourceList(fetchFn, options = {}) {
     } catch (err) {
       const message = getApiErrorMessage(err)
       setError(message)
+      setErrorDetail(err)
+      reportError('Resource list reload failed', err)
 
       if (fallbackRef.current.length > 0) {
         setItems(fallbackRef.current)
@@ -47,7 +52,7 @@ export function useResourceList(fetchFn, options = {}) {
         setSource('idle')
       }
 
-      return fallbackRef.current
+      throw err
     } finally {
       setLoading(false)
     }
@@ -59,5 +64,5 @@ export function useResourceList(fetchFn, options = {}) {
     }
   }, [reload, immediate])
 
-  return { items, loading, error, source, reload }
+  return { items, loading, error, errorDetail, source, reload }
 }

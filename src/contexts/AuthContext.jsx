@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import { authService } from '../services/authService'
+import { reportError } from '../utils/errorReporting'
 
 const AuthContext = createContext(undefined)
 
@@ -19,10 +20,13 @@ export function AuthProvider({ children }) {
           setUser(currentUser)
         } else {
           authService.clearSession()
+          setUser(null)
         }
       }
     } catch (error) {
-      console.error('Auth check failed:', error)
+      authService.clearSession()
+      setUser(null)
+      reportError('Auth check failed', error)
     } finally {
       setLoading(false)
     }
@@ -49,7 +53,7 @@ export function AuthProvider({ children }) {
 
   const logout = async () => {
     try {
-      await authService.logout()
+      return await authService.logout()
     } finally {
       setUser(null)
     }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { adminService } from '../services/adminService'
 import { staffStorage } from '../services/staffStorage'
 import { getApiErrorMessage, normalizeStaff } from '../utils/apiHelpers'
+import { reportError } from '../utils/errorReporting'
 
 function normalizeStaffList(records) {
   return records.map((record) => normalizeStaff(record))
@@ -15,11 +16,13 @@ export function useAdminStaffList() {
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [errorDetail, setErrorDetail] = useState(null)
   const [source, setSource] = useState('idle')
 
   const reload = useCallback(async () => {
     setLoading(true)
     setError(null)
+    setErrorDetail(null)
 
     try {
       const apiRecords = await adminService.getStaffList()
@@ -31,6 +34,8 @@ export function useAdminStaffList() {
       return merged
     } catch (err) {
       const message = getApiErrorMessage(err)
+      setErrorDetail(err)
+      reportError('Admin staff list reload failed', err)
       const localItems = normalizeStaffList(
         staffStorage.getAll().filter(
           (record) =>
@@ -44,13 +49,13 @@ export function useAdminStaffList() {
         setItems(localItems)
         setSource('local')
         setError(message)
-        return localItems
+        throw err
       }
 
       setItems([])
       setSource('idle')
       setError(message)
-      return []
+      throw err
     } finally {
       setLoading(false)
     }
@@ -61,12 +66,24 @@ export function useAdminStaffList() {
   }, [reload])
 
   const addLocalStaff = useCallback(
-    (user) => {
-      staffStorage.add(user)
-      reload()
+    async (user) => {
+      const saved = staffStorage.add(user)
+      if (!saved) {
+        const saveError = new Error('Unable to save staff locally.')
+        setError(saveError.message)
+        setErrorDetail(saveError)
+        return false
+      }
+
+      try {
+        await reload()
+        return true
+      } catch {
+        return false
+      }
     },
     [reload]
   )
 
-  return { items, loading, error, source, reload, addLocalStaff }
+  return { items, loading, error, errorDetail, source, reload, addLocalStaff }
 }

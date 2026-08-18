@@ -1,6 +1,7 @@
-import { api } from './apiClient'
+import { ApiError, api } from './apiClient'
 import { API_ENDPOINTS } from '../config/api'
 import { normalizeAdminRegisterResponse, normalizeListResponse } from '../utils/apiHelpers'
+import { reportError } from '../utils/errorReporting'
 
 function getRecordId(record) {
   return record?.id || record?.user_id || record?.email
@@ -19,17 +20,19 @@ function dedupeUsers(records) {
 
 function wrapAdminError(error) {
   if (error?.status === 401) {
-    return {
-      message: 'Your session expired. Please sign in again as admin.',
+    return new ApiError('Your session expired. Please sign in again as admin.', {
       status: 401,
-    }
+      details: error.details,
+      cause: error,
+    })
   }
 
   if (error?.status === 403) {
-    return {
-      message: 'Access denied. Sign in with an admin account to view registered users.',
+    return new ApiError('Access denied. Sign in with an admin account to view registered users.', {
       status: 403,
-    }
+      details: error.details,
+      cause: error,
+    })
   }
 
   return error
@@ -107,11 +110,20 @@ export const adminService = {
 
     const combined = dedupeUsers([...trainers, ...reception])
     if (combined.length > 0) {
+      errors.forEach((error) => {
+        reportError('Admin staff list partially loaded', error)
+      })
       return combined
     }
 
     if (errors.length > 0) {
-      throw errors[0]
+      const error = new ApiError('Unable to load staff records.', {
+        status: errors[0].status,
+        details: errors[0].details,
+        cause: errors[0],
+      })
+      error.errors = errors
+      throw error
     }
 
     return combined

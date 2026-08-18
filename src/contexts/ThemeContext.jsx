@@ -1,10 +1,22 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { reportError } from '../utils/errorReporting'
+import { safeGetItem, safeSetItem } from '../utils/storage'
 
 const ThemeContext = createContext(undefined)
 const STORAGE_KEY = 'fit-habesha-theme'
 
 function getSystemTheme() {
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  try {
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  } catch (error) {
+    reportError('Theme system preference lookup failed', error)
+    return 'light'
+  }
+}
+
+function getStoredTheme() {
+  const result = safeGetItem(STORAGE_KEY)
+  return result.ok && result.value ? result.value : 'system'
 }
 
 function applyTheme(theme) {
@@ -15,25 +27,44 @@ function applyTheme(theme) {
 }
 
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(() => localStorage.getItem(STORAGE_KEY) || 'system')
+  const [theme, setTheme] = useState(getStoredTheme)
   const [resolvedTheme, setResolvedTheme] = useState(() =>
-    applyTheme(localStorage.getItem(STORAGE_KEY) || 'system')
+    applyTheme(getStoredTheme())
   )
 
   useEffect(() => {
     const nextResolved = applyTheme(theme)
     setResolvedTheme(nextResolved)
-    localStorage.setItem(STORAGE_KEY, theme)
+    safeSetItem(STORAGE_KEY, theme)
   }, [theme])
 
   useEffect(() => {
     if (theme !== 'system') return undefined
 
-    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    let media
+    try {
+      media = window.matchMedia?.('(prefers-color-scheme: dark)')
+    } catch (error) {
+      reportError('Theme media query setup failed', error)
+      return undefined
+    }
+    if (!media) return undefined
+
     const handleChange = () => setResolvedTheme(applyTheme('system'))
 
-    media.addEventListener('change', handleChange)
-    return () => media.removeEventListener('change', handleChange)
+    try {
+      media.addEventListener('change', handleChange)
+      return () => {
+        try {
+          media.removeEventListener('change', handleChange)
+        } catch (error) {
+          reportError('Theme media query listener cleanup failed', error)
+        }
+      }
+    } catch (error) {
+      reportError('Theme media query listener setup failed', error)
+      return undefined
+    }
   }, [theme])
 
   const value = useMemo(
