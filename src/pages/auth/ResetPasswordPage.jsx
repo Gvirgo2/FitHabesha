@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2 } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
@@ -11,6 +11,8 @@ import {
   getResetPasswordErrorMessage,
   parseResetPasswordParams,
 } from '../../utils/resetPasswordParams'
+
+const RESET_PASSWORD_PATH = '/reset-password'
 
 export function ResetPasswordPage() {
   const { resetPassword } = useAuth()
@@ -26,17 +28,21 @@ export function ResetPasswordPage() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
   const [message, setMessage] = useState('')
+  const [tokenFromUrl, setTokenFromUrl] = useState(false)
 
   useEffect(() => {
     const parsed = parseResetPasswordParams(searchParams, window.location.hash, routeToken)
     if (parsed.email) setEmail(parsed.email)
-    if (parsed.token) setToken(parsed.token)
-  }, [searchParams, routeToken])
+    if (parsed.token) {
+      setToken(parsed.token)
+      setTokenFromUrl(true)
+    }
 
-  const tokenFromUrl = useMemo(
-    () => parseResetPasswordParams(searchParams, window.location.hash, routeToken).token,
-    [searchParams, routeToken]
-  )
+    // Keep the reset token out of browser history, referrer headers and logs.
+    if (parsed.token || parsed.email) {
+      window.history.replaceState(window.history.state, '', RESET_PASSWORD_PATH)
+    }
+  }, [searchParams, routeToken])
 
   const handleSubmit = async (e) => {
     e.preventDefault()

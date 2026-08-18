@@ -62,7 +62,10 @@ apiClient.interceptors.response.use(
       originalRequest._retry = true
       try {
         const refreshToken = tokenStorage.getRefreshToken()
-        if (refreshToken) {
+        if (!refreshToken) {
+          tokenStorage.clearTokens()
+          localStorage.removeItem(STORAGE_KEYS.AUTH_USER)
+        } else {
           const response = await axios.post(`${API_BASE_URL}${API_ENDPOINTS.AUTH.REFRESH}`, {
             refreshToken: refreshToken,
           })
@@ -80,6 +83,7 @@ apiClient.interceptors.response.use(
         }
       } catch (refreshError) {
         tokenStorage.clearTokens()
+        localStorage.removeItem(STORAGE_KEYS.AUTH_USER)
         window.location.href = '/login'
         return Promise.reject(refreshError)
       }

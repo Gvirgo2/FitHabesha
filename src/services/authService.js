@@ -4,11 +4,31 @@ import { profileStorage } from './profileStorage'
 import { API_ENDPOINTS } from '../config/api'
 import { STORAGE_KEYS } from '../constants/storage'
 import { buildResetPasswordPayload, buildForgotPasswordPayload } from '../utils/resetPasswordParams'
+import { getTokenRole, getTokenSubject, isTokenExpired } from '../utils/jwt'
 
 const USER_KEY = STORAGE_KEYS.AUTH_USER
 
 function getUserId(user) {
   return user?.id || user?.user_id || user?.email
+}
+
+/**
+ * Session identity comes from the signed token, never from the stored user
+ * object, which anyone can edit in localStorage.
+ */
+function applyTokenClaims(user) {
+  const accessToken = tokenStorage.getAccessToken()
+  if (!user || !accessToken) return user
+
+  const tokenRole = getTokenRole(accessToken)
+  const tokenSubject = getTokenSubject(accessToken)
+  const userId = user.id ?? user.user_id
+
+  if (tokenSubject && userId !== undefined && userId !== null && String(userId) !== tokenSubject) {
+    return null
+  }
+
+  return tokenRole ? { ...user, role: tokenRole } : user
 }
 
 function normalizeSessionUser(user) {
@@ -104,12 +124,18 @@ export const authService = {
   },
 
   getCurrentUser: () => {
-    if (!tokenStorage.getAccessToken()) {
+    if (!authService.isAuthenticated()) {
       return null
     }
 
-    const user = userStorage.getUser()
-    if (!user) return null
+    const storedUser = userStorage.getUser()
+    if (!storedUser) return null
+
+    const user = applyTokenClaims(storedUser)
+    if (!user) {
+      authService.clearSession()
+      return null
+    }
 
     return normalizeSessionUser(profileStorage.mergeWithUser(user))
   },
@@ -146,7 +172,13 @@ export const authService = {
   },
 
   isAuthenticated: () => {
-    return !!tokenStorage.getAccessToken()
+    const accessToken = tokenStorage.getAccessToken()
+    if (accessToken && !isTokenExpired(accessToken)) {
+      return true
+    }
+
+    const refreshToken = tokenStorage.getRefreshToken()
+    return !!refreshToken && !isTokenExpired(refreshToken)
   },
 
   clearSession: () => {
